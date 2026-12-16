@@ -1,0 +1,17 @@
+{
+  "name": "SNOWVERSE — Your worlds, your stories",
+  "short_name": "SNOWVERSE",
+  "description": "Crea y explora universos alternativos interactivos.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0d0f17",
+  "theme_color": "#11121b",
+  "icons": [
+    {
+      "src": "./snowverse-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

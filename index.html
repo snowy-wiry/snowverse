@@ -17,13 +17,60 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./supabase-config.js"></script>
   <script>
-const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const snowSupabase = window.supabase.createClient(
+  window.SUPABASE_CONFIG.url,
+  window.SUPABASE_CONFIG.publishableKey
+);
+
+    const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const apps=[['Instagram','◎'],['WhatsApp','☏'],['Twitter / X','𝕏'],['Spotify','♫'],['TikTok','♪'],['Telegram','➤'],['Discord','◉'],['Snapchat','👻'],['Pinterest','℘'],['Tumblr','t'],['Reddit','⌕'],['YouTube','▶'],['Twitch','▣'],['Netflix','N'],['Gmail','✉'],['Galería','▧'],['Contactos','♙'],['Llamadas','☎'],['Calendario','▦'],['Notas','▤'],['Navegador','◎'],['Noticias','▤'],['Mapas','⌖'],['Configuración','⚙'],['Banco','＄'],['Alarmas','◷'],['Citas','♡'],['Archivos','▱'],['Clima','☼'],['Calculadora','＋'],['Grabadora','◉'],['Reloj','◷']];
 const seed=[{id:'after-hours',title:'After Hours',description:'Luces de ciudad, mensajes a medianoche y sentimientos que nadie se atreve a confesar.',genre:'Romance · Universidad',emoji:'🌙',c1:'#9b83c9',c2:'#26374d',published:true,content:{posts:[{who:'@nico',msg:'Hay noches que deberían durar un poquito más. 🌃'},{who:'@colo',msg:'No voy a hablar de lo que pasó ayer.'},{who:'@marti',msg:'ustedes dos son un caso perdido JAJA'}],chats:[{who:'Nico',msg:'¿Llegaste bien?'},{who:'Colo',msg:'Sí, gracias por esperarme.'},{who:'Grupo: los del desastre',msg:'¿Plan para el viernes?'}],songs:['Nights Like This — Kehlani','The Night We Met — Lord Huron'],contacts:['Nico','Colo','Marti','Santi'],events:['Viernes · Fiesta de bienvenida','Domingo · Café pendiente'],notes:'No olvidar devolverle la chaqueta a Nico.',stories:['Nico · hace 2 h','Colo · hace 4 h'],profile:'Nico | 21 | sobreviviendo a la universidad ☾',groups:[{name:'los del desastre',members:'Nico, Colo, Marti, Santi',messages:'Marti | alguien va a explicar lo de anoche\nColo | no'}],gallery:[]}}];
 let projects=load(),activeProject=null,adminTab='projects',editingId=null,editorTab='basics';function load(){try{let d=JSON.parse(localStorage.getItem('snowverse_projects'));return Array.isArray(d)?d:seed}catch(e){return seed}}function save(){localStorage.setItem('snowverse_projects',JSON.stringify(projects));render()}function render(){let list=projects.filter(p=>p.published);$('#countLabel').textContent=list.length+' UNIVERSO'+(list.length===1?'':'S');$('#projectGrid').innerHTML=list.length?list.map(p=>`<article class="au-card"><div class="cover" style="--c1:${esc(p.c1)};--c2:${esc(p.c2)}">${p.cover?`<img src="${p.cover}" alt="">`:''}<span>${esc(p.emoji||'✦')}</span></div><div class="card-body"><h3>${esc(p.title)}</h3><p>${esc(p.description||'Un universo por descubrir.')}</p><div class="card-foot"><span class="tag">${esc(p.genre||'ALTERNATIVE UNIVERSE')}</span><button class="btn primary small" onclick="openPhone('${p.id}')">Explorar ↗</button></div></div></article>`).join(''):'<div class="empty"><b>Aún no hay universos publicados.</b>Vuelve pronto: algo increíble está por aparecer.</div>'}
 $('#aboutBtn').onclick=()=>$('#aboutOverlay').classList.remove('hidden');function closeAbout(){$('#aboutOverlay').classList.add('hidden')}$('#adminBtn').onclick=adminLogin;$('#adminOverlay').addEventListener('click',e=>{if(e.target===$('#adminOverlay'))$('#adminOverlay').classList.add('hidden')});
-function adminLogin(){ $('#adminDialog').innerHTML=`<h2>Snowverse Studio ❄</h2><p class="sub">Tu espacio privado de creación.</p><div class="field"><label>Contraseña de demostración</label><input id="adminPass" type="password" placeholder="Contraseña" onkeydown="if(event.key==='Enter')checkAdmin()"></div><div class="note">Clave inicial de esta maqueta: <b>snowadmin</b>. No es autenticación segura; antes de publicar la plataforma habrá que reemplazarla por acceso protegido real.</div><div class="dialog-actions"><button class="btn" onclick="$('#adminOverlay').classList.add('hidden')">Cancelar</button><button class="btn primary" onclick="checkAdmin()">Entrar al Studio</button></div>`;$('#adminOverlay').classList.remove('hidden')}
-function checkAdmin(){if($('#adminPass').value==='snowadmin'){adminPanel()}else alert('Contraseña incorrecta.')}
+
+function adminLogin(){
+  $('#adminDialog').innerHTML=`
+    <h2>Snowverse Studio ❄</h2>
+    <p class="sub">Tu espacio privado de creación.</p>
+    <div class="field">
+      <label>Correo electrónico</label>
+      <input id="adminEmail" type="email" placeholder="Tu correo" autocomplete="username">
+    </div>
+    <div class="field">
+      <label>Contraseña</label>
+      <input id="adminPass" type="password" placeholder="Tu contraseña" autocomplete="current-password"
+      onkeydown="if(event.key==='Enter')checkAdmin()">
+    </div>
+    <div class="dialog-actions">
+      <button class="btn" onclick="$('#adminOverlay').classList.add('hidden')">Cancelar</button>
+      <button class="btn primary" onclick="checkAdmin()">Entrar al Studio</button>
+    </div>`;
+  $('#adminOverlay').classList.remove('hidden');
+}
+
+async function checkAdmin(){
+  const email=$('#adminEmail').value.trim();
+  const password=$('#adminPass').value;
+
+  if(!email || !password){
+    alert('Introduce tu correo y contraseña.');
+    return;
+  }
+
+  const {data,error}=await snowSupabase.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  if(error){
+    alert('No se pudo iniciar sesión: '+error.message);
+    return;
+  }
+
+  adminPanel();
+}
+
 function adminPanel(){adminTab='projects';$('#adminDialog').innerHTML=`<div style="display:flex;justify-content:space-between;gap:12px;align-items:start"><div><h2>Snowverse Studio</h2><p class="sub">Crea, personaliza y publica tus universos.</p></div><button class="btn small" onclick="$('#adminOverlay').classList.add('hidden')">Cerrar ×</button></div><div class="statline"><span class="statpill">✦ ${projects.length} universos</span><span class="statpill">${projects.filter(x=>x.published).length} publicados</span><span class="statpill">◷ ${projects.filter(x=>!x.published).length} borradores</span></div><div class="tabs"><button class="tab active">Mis universos</button><button class="tab" onclick="newProject()">＋ Crear AU</button></div><div class="admin-tools"><button class="btn small" onclick="exportBackup()">⇩ Exportar respaldo</button><button class="btn small" onclick="document.getElementById('importBackup').click()">⇧ Importar respaldo</button><input id="importBackup" class="hidden" type="file" accept="application/json" onchange="importBackupFile(event)"></div><div class="admin-list">${projects.length?projects.map(p=>`<div class="admin-row"><div><b>${esc(p.emoji)} ${esc(p.title)}</b><small>${p.published?'Publicado':'Borrador'} · ${esc(p.genre||'Sin género')}</small></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:end"><button class="btn small" onclick="previewProject('${p.id}')">Vista previa</button><button class="btn small" onclick="editProject('${p.id}')">Editar</button><button class="btn small" onclick="togglePublish('${p.id}')">${p.published?'Ocultar':'Publicar'}</button><button class="btn small" onclick="shareProject('${p.id}')">Enlace</button><button class="btn small" onclick="duplicateProject('${p.id}')">Duplicar</button><button class="btn small danger" onclick="deleteProject('${p.id}')">Eliminar</button></div></div>`).join(''):'<div class="empty">Todavía no tienes AU. ¡Crea el primero!</div>'}</div><div class="note"><b>Consejo:</b> publica un AU cuando esté listo. Los borradores solo aparecen en este panel.</div>`;$('#adminOverlay').classList.remove('hidden')}
 function newProject(){editingId=null;editorTab='basics';editorForm(null)}function editProject(id){editingId=id;editorTab='basics';editorForm(projects.find(p=>p.id===id))}
 function editorForm(p){let c=p?.content||{};$('#adminDialog').innerHTML=`<div style="display:flex;justify-content:space-between;gap:12px"><div><h2>${p?'Editar universo':'Crear un universo'}</h2><p class="sub">Construye cada rincón de tu AU.</p></div><button class="btn small" onclick="adminPanel()">← Volver</button></div><div class="tabs"><button class="tab ${editorTab==='basics'?'active':''}" onclick="editorTab='basics';editorForm(getEditing())">Identidad</button><button class="tab ${editorTab==='social'?'active':''}" onclick="editorTab='social';editorForm(getEditing())">Redes y perfil</button><button class="tab ${editorTab==='chats'?'active':''}" onclick="editorTab='chats';editorForm(getEditing())">Chats y grupos</button><button class="tab ${editorTab==='extras'?'active':''}" onclick="editorTab='extras';editorForm(getEditing())">Extras y galería</button></div><div id="editorFields">${editorTab==='basics'?basicFields(p):editorTab==='social'?socialFields(p,c):editorTab==='chats'?chatFields(c):extraFields(c)}</div><div class="dialog-actions"><button class="btn" onclick="adminPanel()">Cancelar</button><button class="btn primary" onclick="saveEditor('${p?.id||''}')">Guardar cambios</button></div>`}
